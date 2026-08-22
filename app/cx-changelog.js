@@ -405,6 +405,33 @@
     }
     return false;
   }
+  /** Can a group body match the empty string? A body whose every atom is optional,
+   *  repeated, is the shape `(a?a?)+` — no inner `+` for hasUnbounded to find and no
+   *  duplicate branch for overlapping() to catch, yet each outer iteration is
+   *  ambiguous and the engine can re-split the same input exponentially many ways.
+   *  Approximate in the safe direction: any branch where every top-level atom can be
+   *  skipped (optional quantifier, or itself nullable) makes the whole body nullable. */
+  function nullable(s) {
+    for (const alt of branches(s)) {
+      let allOptional = true;
+      for (let j = 0; j < alt.length && allOptional; ) {
+        let atomEnd;
+        if (alt[j] === "\\") atomEnd = j + 2;
+        else if (alt[j] === "[") atomEnd = skipClass(alt, j);
+        else if (alt[j] === "(") {
+          const g = groupEnd(alt, j);
+          if (g < 0) return false;                      // malformed: let RegExp report it
+          atomEnd = g + 1;
+        } else atomEnd = j + 1;
+        const q = /^(\*|\+|\?|\{(\d+)(,(\d*))?\})/.exec(alt.slice(atomEnd));
+        const optional = !!q && q[1] !== "+";
+        if (!optional) return false;
+        j = atomEnd + (q ? q[0].length : 0);
+      }
+      if (!alt || allOptional) return true;
+    }
+    return false;
+  }
   function branches(s) {
     const out = [];
     let depth = 0, last = 0;
@@ -445,7 +472,7 @@
       if (!repeatsMoreThanOnce(s.slice(end + 1))) continue;
       if (/^\?(=|!|<=|<!)/.test(s.slice(i + 1))) continue;        // a lookaround is not the shape meant here
       const body = s.slice(i + 1, end).replace(/^\?(:|<[A-Za-z_$][\w$]*>)/, "");
-      if (hasUnbounded(body) || overlapping(body)) return s.slice(i, Math.min(end + 3, s.length));
+      if (hasUnbounded(body) || overlapping(body) || nullable(body)) return s.slice(i, Math.min(end + 3, s.length));
     }
     return null;
   }

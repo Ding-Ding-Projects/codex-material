@@ -370,6 +370,35 @@ suite("app/codex-core.js", (ctx, file) => {
       const r = CX.evaluate(pattern, "g", evil);
       assert.equal(r.ok, false, `${pattern} was measured as catastrophic and must be refused`);
     }
+
+    // The nullable family is the one the earlier scans missed: no inner `+` and no
+    // repeated branch, yet each outer iteration is ambiguous through optional atoms.
+    // These refuse in 0–2 ms and would run for seconds to minutes if allowed, so the
+    // stopwatch has to agree in both directions. A bounded repeat is not a fix —
+    // `(a?){10}` still re-splits its ten iterations — and a non-capturing prefix
+    // does not change the body, so both shapes are asserted explicitly.
+    const NULLABLE_CATASTROPHIC = ["(a?a?)+", "(a?){10}a{10}", "(?:a?a?)+$"];
+    for (const pattern of NULLABLE_CATASTROPHIC) {
+      const started = Date.now();
+      const r = CX.evaluate(pattern, "g", evil);
+      const elapsed = Date.now() - started;
+      assert.equal(r.ok, false, `${pattern} repeats an ambiguous nullable group and must be refused: ${r.error}`);
+      assert.match(r.error, /^Refused: /, `${pattern} must say plainly that it was refused`);
+      assert.ok(r.refused && r.refused.length > 2, `${pattern} should name its offending fragment`);
+      assert.ok(elapsed < 250, `${pattern} took ${elapsed}ms — it must refuse up front, not run`);
+    }
+
+    // And the ordinary shapes that look similar stay usable: an optional group,
+    // a repeat bounded exactly once, a back-reference, and a class run with an
+    // optional separator all measure well under the budget and must not be refused.
+    const LOOKALIKE_FINE = ["(a+)?", "(a+){1}", "(a+)\\1+", "\\w+\\s?"];
+    for (const pattern of LOOKALIKE_FINE) {
+      const started = Date.now();
+      const r = CX.evaluate(pattern, "g", evil);
+      const elapsed = Date.now() - started;
+      assert.notEqual(r.ok, false, `${pattern} is safe and must evaluate normally: ${r.error}`);
+      assert.ok(elapsed < 250, `${pattern} took ${elapsed}ms on a safe shape`);
+    }
     for (const pattern of MEASURED_FINE) {
       const r = CX.evaluate(pattern, "g", "abc.tar.gz Hello World foo, bar https://x");
       assert.notEqual(r.ok, false, `${pattern} was measured at ~0 ms and must not be refused: ${r.error}`);
@@ -916,6 +945,32 @@ suite("app/cx-changelog.js", (ctx, file) => {
     const bad = runFilter(null, { regex: { pattern: "(unclosed", flags: "" } });
     assert.ok(entriesOf(bad) !== null, "an invalid pattern must still return a view, not throw");
     assert.ok(bad.error, "an invalid pattern must be reported so the user can fix it");
+  });
+
+  unit(file, "the regex guard agrees with the core engine on the nullable family", () => {
+    // The changelog viewer runs its own pre-flight before handing the pattern to
+    // CX.evaluate, so its verdict has to agree with the engine's on both sides:
+    // refuse the ambiguous nullable repeats up front, keep the safe look-alikes.
+    const evil = "a".repeat(30) + "!";
+    void evil; // same hostile sample shape as the core tests; the fixture is what is filtered
+    const refused = ["(a?a?)+", "(a?){10}a{10}", "(?:a?a?)+$"];
+    const fine = ["(a+)?", "(a+){1}", "(a+)\\1+", "\\w+\\s?"];
+    for (const pattern of refused) {
+      const started = Date.now();
+      const out = runFilter(null, { regex: { pattern, flags: "g" } });
+      const elapsed = Date.now() - started;
+      assert.ok(entriesOf(out) !== null, `${pattern}: the filter must still return a view, not throw`);
+      assert.ok(out.error, `${pattern} must be refused by the changelog guard too`);
+      assert.ok(elapsed < 250, `${pattern} took ${elapsed}ms — the guard must refuse up front`);
+    }
+    for (const pattern of fine) {
+      const started = Date.now();
+      const out = runFilter(null, { regex: { pattern, flags: "g" } });
+      const elapsed = Date.now() - started;
+      assert.ok(entriesOf(out) !== null, `${pattern}: the filter must still return a view, not throw`);
+      assert.ok(!out.error, `${pattern} is safe and must not be refused: ${out.error}`);
+      assert.ok(elapsed < 250, `${pattern} took ${elapsed}ms on a safe shape`);
+    }
   });
 
   unit(file, "malformed input warns instead of throwing", () => {

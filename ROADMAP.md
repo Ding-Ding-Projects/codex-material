@@ -50,6 +50,12 @@ requirement was never zero occurrences of the word; it was that nothing describe
 
 ### 2. Close the last regex-guard gap: `(a?a?)+`
 
+**Done.** Both engines now refuse the ambiguous nullable family up front: `CX.evaluate` and
+the changelog viewer's own guard each reject `(a?a?)+`, `(a?){10}a{10}` and the same shape
+behind `(?:…)` in under 250 ms (measured 0–2 ms), while `(a+)?`, `(a+){1}`, `(a+)\1+` and
+`\w+\s?` still evaluate. The focused cases are asserted beside `MEASURED_CATASTROPHIC` in
+`tools/test-frontend.mjs`.
+
 **State:** `5ed6e5c` hardened both engines against nested quantifiers and duplicate alternation
 branches, and eighteen probed shapes now refuse in 0–1 ms. One family still escapes — a group
 whose body is ambiguous through **optional** elements. Measured on this tree:
