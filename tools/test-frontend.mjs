@@ -1650,3 +1650,99 @@ test("app/index.html — the appearance popover has one anchor calculation", () 
     assert.match(src, /max-height:70vh/, "the panel's CSS must still be the 70vh this mirrors");
   });
 });
+
+/* History coverage: every control that writes a key the snapshot carries has to
+   record one labelled revision — or nothing at all when the value did not change.
+   The wiring is checked structurally, against the exact call sites the renderer
+   runs, because standing the app up in a shim to click twelve controls would
+   re-implement the UI rather than test it. */
+
+test("app/index.html — every tracked-key write records one labelled revision", () => {
+  const b = bucket("app/index.html");
+  const src = fs.readFileSync(path.join(ROOT, "app", "index.html"), "utf8");
+
+  const run = (name, fn) => {
+    try {
+      fn();
+      b.pass += 1;
+    } catch (error) {
+      b.fail += 1;
+      process.exitCode = 1;
+      throw error;
+    }
+  };
+
+  const lineFor = (needle) => {
+    const lines = src.split(/\r?\n/);
+    const hits = lines.filter((line) => line.includes(needle));
+    assert.equal(hits.length, 1, `expected exactly one line containing ${JSON.stringify(needle)}, found ${hits.length}`);
+    return hits[0];
+  };
+
+  const commits = (needle) => (lineFor(needle).match(/CX\.vcs\.commit\(/g) || []).length;
+
+  run("both funny sliders commit exactly once and skip an unchanged level", () => {
+    const funnyLines = src.split(/\r?\n/).filter((l) => l.includes("CX.i18n.setFunny("));
+    assert.equal(funnyLines.length, 2, "both funny sliders must still exist");
+    for (const [name, line] of [["English", funnyLines.find((l) => l.includes('"en"'))], ["Cantonese", funnyLines.find((l) => l.includes('"yue"'))]]) {
+      assert.equal((line.match(/CX\.vcs\.commit\(/g) || []).length, 0, `the ${name} funny slider must commit through the debounced path`);
+      assert.match(line, /this\.commitAppear\("(?:English|Cantonese) funny level set to " \+ level/, `the ${name} funny slider must record one labelled revision`);
+      assert.match(line, /if \(level === \(funny\.\w+ \|\| \d+\)\) return;/, `the ${name} funny slider must return before recording an unchanged level`);
+    }
+  });
+
+  run("the narrator language picker commits exactly once and skips an unchanged language", () => {
+    const line = lineFor("onPick: (o) => { const before = se.get(\"narratorLang\"");
+    assert.equal((line.match(/CX\.vcs\.commit\(/g) || []).length, 1, "the narrator picker must commit exactly once");
+    assert.match(line, /if \(o\.value === before\) return;/, "the narrator picker must return before committing when the language did not change");
+    assert.match(line, /Narrated language set to /, "the revision must name the narrated language");
+  });
+
+  run("both title-bar language selectors commit exactly once and skip an unchanged language", () => {
+    for (const needle of ["setLang: (e) => { const lang = e.target.value;", "onPick: (o) => { if (o.value === this.state.lang)"]) {
+      const line = lineFor(needle);
+      assert.equal((line.match(/CX\.vcs\.commit\(/g) || []).length, 1, `${needle.slice(0, 24)}… must commit exactly once`);
+      assert.match(line, /if \((?:lang === this\.state\.lang|o\.value === this\.state\.lang)\)(?: \{ this\.setState\(\{ dd: null \}\); return; \}| return;)/, "the selector must return before committing an unchanged language");
+      assert.match(line, /Language mode set to /, "the revision must name the language mode");
+    }
+  });
+
+  run("the three appearance-reset paths guard an empty state and commit one labelled revision", () => {
+    const resetElement = lineFor('resetAppear: () =>');
+    const resetEditor = lineFor('resetAllAppear: () =>');
+    const resetSettings = lineFor('() => { if (!Object.keys(CX.store.get("appearance", {}) || {}).length)');
+    for (const [name, line] of [["reset element", resetElement], ["reset all (editor)", resetEditor], ["reset all (settings)", resetSettings]]) {
+      assert.match(line, /(?:if \(!Object\.keys\(|if \(!\(st\.appearTarget in appearance\)\) return;)/, `${name} must refuse to commit an empty or absent state`);
+      assert.match(line, /Reset (?:the appearance of|every element)/, `${name}'s revision must say what it reset`);
+      assert.equal((line.match(/CX\.vcs\.commit\(/g) || []).length, 1, `${name} must commit exactly once`);
+    }
+  });
+
+  run("patchAppear records nothing when the appearance map did not change", () => {
+    const body = src.slice(src.indexOf("patchAppear(patch) {"), src.indexOf("commitAppear(message) {"));
+    assert.match(body, /if \(JSON\.stringify\(appearance\) === JSON\.stringify\(this\.state\.appearance\)\) return;/, "patchAppear must return before writing or committing an unchanged map");
+    assert.match(body, /this\.commitAppear\("Restyled /, "patchAppear's revision must name the element it restyled");
+  });
+
+  run("setCost records nothing when no cost value moved, and names what moved", () => {
+    const body = src.slice(src.indexOf("setCost(patch) {"), src.indexOf("openDropdown(e, cfg) {"));
+    assert.match(body, /const changed = Object\.keys\(patch\)\.filter\(\(k\) => String\(this\.state\.cost\[k\]\) !== String\(cost\[k\]\)\);/, "setCost must compare the values it was given");
+    assert.match(body, /if \(!changed\.length\) return;/, "setCost must return before writing or committing when nothing changed");
+    assert.match(body, /CX\.vcs\.commit\("Cost inputs updated: " \+ changed\.join\(", "\)/, "setCost's revision must name every value that moved");
+  });
+
+  run("the profile switcher commits exactly once and skips the active profile", () => {
+    const line = lineFor('go: () => { if (pr.id === this.state.activeProfile) return;');
+    assert.equal((line.match(/CX\.vcs\.commit\(/g) || []).length, 1, "the profile switcher must commit exactly once");
+    assert.match(line, /Switched to profile /, "the revision must name the profile it switched to");
+  });
+
+  run("the no-change notice is localised at every funny level in both languages", () => {
+    const table = fs.readFileSync(path.join(ROOT, "app", "cx-i18n.js"), "utf8");
+    const entry = table.match(/"history\.noChange": \{[\s\S]*?\n    \},/);
+    assert.ok(entry, "history.noChange must exist in the string table");
+    const levels = entry[0].match(/\[(?:[^\][]|"[^"]*")*\]/g) || [];
+    const sides = levels.filter((x) => x.startsWith("[\"")).map((x) => x.split("\", \"").length);
+    assert.ok(sides.length >= 2 && sides.every((n) => n === 5), "history.noChange must carry five levels on each side");
+  });
+});

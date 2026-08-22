@@ -1492,7 +1492,11 @@ class Component extends DCLogic {
 
   setCost(patch) {
     const cost = Object.assign({}, this.state.cost, patch);
+    const changed = Object.keys(patch).filter((k) => String(this.state.cost[k]) !== String(cost[k]));
+    if (!changed.length) return;
     CX.store.set("cost", cost);
+    CX.vcs.commit("Cost inputs updated: " + changed.join(", "), "change");
+    this.refreshGitLog();
     this.setState({ cost });
   }
 
@@ -2221,8 +2225,8 @@ class Component extends DCLogic {
       toastOpen: !!st.toast, toastText: st.toast || "",
       stop: (e) => e.stopPropagation(),
       onRootClick: () => { if (st.menu || st.slashOpen || st.dd || st.calOpen) this.setState({ menu: null, slashOpen: false, dd: null, calOpen: null }); },
-      toggleTheme: () => { const theme = st.theme === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", theme); CX.store.set("theme", theme); this.setState({ theme }); },
-      setLang: (e) => { const lang = e.target.value; CX.i18n.mode = lang; CX.i18n.save(); this.setState({ lang }); },
+      toggleTheme: () => { const theme = st.theme === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", theme); CX.store.set("theme", theme); CX.vcs.commit("Theme switched to " + theme, "settings"); this.refreshGitLog(); this.setState({ theme }); },
+      setLang: (e) => { const lang = e.target.value; if (lang === this.state.lang) return; CX.i18n.mode = lang; CX.i18n.save(); CX.vcs.commit("Language mode set to " + lang, "settings"); this.refreshGitLog(); this.setState({ lang }); },
       winMin: () => CX.bridge.window.minimize(),
       winMax: () => CX.bridge.window.toggleMaximize(),
       winClose: () => CX.bridge.window.close(),
@@ -2231,7 +2235,7 @@ class Component extends DCLogic {
       openLangMenu: (e) => this.openDropdown(e, {
         title: CX.i18n.t("dlg.languageMode"), value: st.lang, width: 240,
         options: [{ value: "en", label: CX.i18n.t("opt.langEnglish") }, { value: "yue", label: CX.i18n.t("opt.langCantonese") }, { value: "bi", label: CX.i18n.t("opt.langBilingual") }],
-        onPick: (o) => { CX.i18n.mode = o.value; CX.i18n.save(); this.setState({ lang: o.value, dd: null }); }
+        onPick: (o) => { if (o.value === this.state.lang) { this.setState({ dd: null }); return; } CX.i18n.mode = o.value; CX.i18n.save(); CX.vcs.commit("Language mode set to " + o.value, "settings"); this.refreshGitLog(); this.setState({ lang: o.value, dd: null }); }
       }),
       lifetimeLabel: st.lifetime.days >= 365 ? (st.lifetime.days / 365).toFixed(st.lifetime.days % 365 ? 1 : 0) + " y" : st.lifetime.days + " d",
       openLifetimeMenu: (e) => this.openDropdown(e, {
@@ -2318,7 +2322,7 @@ class Component extends DCLogic {
         key: pr.id, name: pr.name, count: pr.sessions.length, dot: pr.color, hint: pr.model + " · " + pr.approval + " · " + pr.sandbox + " · " + pr.cwd,
         bg: pr.id === p.id ? "var(--m3-surface)" : "transparent",
         fg: pr.id === p.id ? "var(--m3-on-surface)" : "var(--m3-on-surface-variant)",
-        go: () => { CX.store.set("activeProfile", pr.id); this.setState({ activeProfile: pr.id, activeSession: (pr.sessions[0] || {}).id, messages: this.seedMessages() }); },
+        go: () => { if (pr.id === this.state.activeProfile) return; CX.store.set("activeProfile", pr.id); CX.vcs.commit("Switched to profile " + pr.name, "profile"); this.refreshGitLog(); this.setState({ activeProfile: pr.id, activeSession: (pr.sessions[0] || {}).id, messages: this.seedMessages() }); },
         context: (e) => this.menuAt(e, pr.name, [
           { key: "rename", icon: "✎", label: CX.i18n.t("menu.renameProfile"), click: () => { const name = prompt("Profile name", pr.name); this.setState({ menu: null }); if (name) this.writeProfiles(st.profiles.map((x) => (x.id === pr.id ? Object.assign({}, x, { name }) : x)), "Rename profile " + pr.name + " → " + name); } },
           { key: "dupe", icon: "⧉", label: CX.i18n.t("menu.duplicateProfile"), click: () => { const copy = JSON.parse(JSON.stringify(pr)); copy.id = "p" + Date.now(); copy.name = pr.name + " copy"; this.setState({ menu: null }); this.writeProfiles(st.profiles.concat([copy]), "Duplicate profile " + pr.name); } },
@@ -4187,9 +4191,9 @@ class Component extends DCLogic {
               onPick: (o) => { CX.i18n.setMode(o.value); this.setState({ lang: o.value, dd: null }); CX.vcs.commit("Language mode set to " + o.value, "settings"); }
             })),
           slider(CX.i18n.t("studio.funnyEn"), CX.i18n.t("studio.funnyEnDesc"), "funnyen", funny.en || 3,
-            (e) => { CX.i18n.setFunny("en", e.target.value); this.setState({ tick: this.state.tick + 1 }); }),
+            (e) => { const level = Math.min(5, Math.max(1, Number(e.target.value) || 3)); if (level === (funny.en || 3)) return; CX.i18n.setFunny("en", level); this.commitAppear("English funny level set to " + level); this.setState({ tick: this.state.tick + 1 }); }),
           slider(CX.i18n.t("studio.funnyYue"), CX.i18n.t("studio.funnyYueDesc"), "funnyyue", funny.yue || 4,
-            (e) => { CX.i18n.setFunny("yue", e.target.value); this.setState({ tick: this.state.tick + 1 }); })
+            (e) => { const level = Math.min(5, Math.max(1, Number(e.target.value) || 4)); if (level === (funny.yue || 4)) return; CX.i18n.setFunny("yue", level); this.commitAppear("Cantonese funny level set to " + level); this.setState({ tick: this.state.tick + 1 }); })
         ]
       },
       {
@@ -4214,7 +4218,7 @@ class Component extends DCLogic {
             (e) => this.openDropdown(e, {
               title: CX.i18n.t("dlg.narratedLanguage"), value: se.get("narratorLang", "en"), width: 260,
               options: [{ value: "en", label: CX.i18n.t("opt.langEnglish") }, { value: "yue", label: "廣東話" }, { value: "both", label: CX.i18n.t("opt.narratorBoth") }],
-              onPick: (o) => { se.set("narratorLang", o.value); CX.narrator.lang = o.value; this.setState({ dd: null }); }
+              onPick: (o) => { const before = se.get("narratorLang", "en"); se.set("narratorLang", o.value); CX.narrator.lang = o.value; this.setState({ dd: null }); if (o.value === before) return; CX.vcs.commit("Narrated language set to " + o.value, "settings"); this.refreshGitLog(); }
             }))
         ]
       },
@@ -4284,7 +4288,7 @@ class Component extends DCLogic {
           pick(CX.i18n.t("studio.presetsRow"), this.presetSummary(), "apppresets", this.presetSummary(),
             (e) => this.openPresetMenu(e)),
           action(CX.i18n.t("studio.resetEveryElement"), CX.i18n.t("studio.resetEveryElementDesc"), "appreset", CX.i18n.t("act.resetAll"), "var(--m3-error)",
-            () => { CX.store.set("appearance", {}); CX.vcs.commit("Reset every element appearance", "appearance"); this.setState({ appearance: {} }); })
+            () => { if (!Object.keys(CX.store.get("appearance", {}) || {}).length) { this.toast(CX.i18n.t("history.noChange"), "info"); return; } clearTimeout(this._appearCommit); CX.store.set("appearance", {}); CX.vcs.commit("Reset every element appearance", "appearance"); this.refreshGitLog(); this.setState({ appearance: {} }); })
         ]
       }
     ];
@@ -4464,6 +4468,7 @@ class Component extends DCLogic {
     });
     if (Object.keys(next).length) appearance[this.state.appearTarget] = next;
     else delete appearance[this.state.appearTarget];
+    if (JSON.stringify(appearance) === JSON.stringify(this.state.appearance)) return;
     CX.store.set("appearance", appearance);
     this.setState({ appearance });
     /* Appearance changes were the one write path that never reached the history, so

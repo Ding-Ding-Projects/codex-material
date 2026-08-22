@@ -2504,6 +2504,10 @@
       en: ["Clears all per-element appearance overrides. Recorded in History, so it is undoable.", "Clears all per-element appearance overrides. Recorded in History, so it is undoable.", "Clears every per-element appearance override. Recorded in History, so it is undoable.", "Clears every per-element appearance override. It is recorded in History, so you can undo it.", "Clears every per-element appearance override. It goes into History like everything else, so you can undo it."],
       yue: ["清除所有逐個元素嘅外觀覆寫。會記落歷史，所以撤銷得返。", "清除所有逐個元素嘅外觀覆寫。會記落歷史，所以撤銷得返。", "清走每個元素嘅外觀覆寫。會記落歷史，撤銷得返。", "清走每個元素嘅外觀覆寫。會記落歷史，所以你撤銷得返。", "清走每個元素嘅外觀覆寫。同其他嘢一樣會記落歷史，所以你撤銷得返。"]
     },
+    "history.noChange": {
+      en: ["Nothing changed, so nothing was recorded.", "Nothing changed, so nothing was recorded.", "No change — nothing to record.", "No change at all, so History stayed quiet.", "Not one value moved — no revision for that."],
+      yue: ["冇改過嘢，所以唔會記錄。", "冇改過嘢，所以唔會記錄。", "冇變，就冇記錄。", "完全冇郁，History 唔出聲。", "一個數都冇變，咪記低佢囉。"]
+    },
 /* Batch 9 — the appearance editor's typography controls. Group headings, every
    control's accessible name, the option words, and the platform-capability notes that
    stay on screen where a control cannot exist. Values a user typed (a pixel offset, a
