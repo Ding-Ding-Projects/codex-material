@@ -60,7 +60,7 @@
     dimsumRate: "1%",
     windowSize: "1440×940",
     windowMin: "960×640",
-    articles: "20",
+    articles: "21",
     tabCount: "10",
     navTabs: "Chats, Console, Extend, Config, Cost, Runtime, Health, History, Changelog, Studio"
   };
@@ -843,6 +843,7 @@
           p("`commit` stages everything, then runs `git diff --cached --quiet`. If nothing changed it returns `{ committed: false, reason: \"nothing changed\" }`, so the panel stays a list of real events rather than a list of saves."),
           p("Messages are stored as `[kind] message` and parsed back into `{ id, at, kind, message }` by `log`. A repository with no commits yet is an empty history, not an error."),
           p("`show` returns the snapshot as it stood at a revision. The caller applies it and commits the result as a **fresh** revision — this never mutates history. `diff` returns `git show --format= --unified=1 <id>` so the panel can say what changed rather than that something did."),
+          p("Coverage is uniform by test, not by habit: every tracked-key write in the renderer records one labelled revision — both funny sliders, the narrated-language picker, both title-bar language selectors, the three appearance-reset paths, per-element appearance patches, cost fields and the profile switcher — and an unchanged value records nothing. A setting changed here has an undo everywhere else."),
           p("`prune` is explicit user action, never automatic. Nothing here runs on a timer.")
         ]},
         { h: "Configuration", blocks: [
@@ -917,7 +918,7 @@
         ]},
         { h: "Security considerations", blocks: [
           p("The viewer reads a bundled file. It makes no network request; the packaged app ships `CHANGELOG.md` as an extra resource and falls back to the `codex_read_text` IPC command when the relative fetch fails."),
-          p("Regex search runs through the same bounded engine as everywhere else — see the regex builder article for the exact limits."),
+          p("Regex search runs through the same bounded engine as everywhere else — see the regex builder article for the exact limits. Its own pre-flight recognises the same nullable-group shape the main builder refuses, so a pattern rejected at the search bar cannot slip in through this door."),
           p("Changelog content is factual. Entries, dates and fixes are never invented to fill a gap; a version with no recorded changes says so.")
         ]},
         { h: "How to verify it", blocks: [
@@ -929,7 +930,7 @@
 
     /* ----------------------------------------------------------- 12. regex */
     a("regex", "The regex builder, and the patterns it refuses", "Feature",
-      "Anchored beside every search bar. Bounded at " + FACTS.patternCap + " characters of pattern, " + FACTS.sampleCap + " of sample, " + FACTS.matchCap + " matches and " + FACTS.msBudget + " ms — and it refuses a nested unbounded quantifier outright.",
+      "Anchored beside every search bar. Bounded at " + FACTS.patternCap + " characters of pattern, " + FACTS.sampleCap + " of sample, " + FACTS.matchCap + " matches and " + FACTS.msBudget + " ms — and it refuses catastrophic repeats outright, including the nullable `(a?a?)+` family.",
       {
         en: [
           "A full regex builder sits next to the search bar it belongs to, and it refuses patterns that would freeze the window.",
@@ -957,7 +958,7 @@
             ["Zero-width matches", "`lastIndex` is advanced by one instead of looping forever"],
             ["Engine", "the host JavaScript `RegExp`"]
           ]),
-          p("The most important behaviour is a refusal. A single `RegExp.exec` call cannot be interrupted from JavaScript, so the " + FACTS.msBudget + " ms budget only helps *between* matches. A pattern that repeats a group which already repeats — `(a+)+`, and just as badly `(a+){1,20}` — spends that time inside one call and freezes the window outright. `nestedQuantifier()` walks the pattern, skipping escapes, character classes and lookarounds, and returns the offending fragment. The builder reports that fragment verbatim and does not run the pattern."),
+          p("The most important behaviour is a refusal. A single `RegExp.exec` call cannot be interrupted from JavaScript, so the " + FACTS.msBudget + " ms budget only helps *between* matches. A repeated group can spend exponential time inside one call — `(a+)+` is the classic shape, and bounding the outer repeat as `(a+){1,20}` caps the work at twenty ways of splitting the input, which is astronomically more than none. `nestedQuantifier()` walks each unbounded outer repeat and applies three tests: the body can match nothing (`(a?a?)+`, the newest case caught); two top-level branches can match the same text (`(a|a)*`); or some branch lacks a fixed-count anchor (`(a+|b)+`). It returns the offending fragment with the reason that actually applies, and the builder quotes that fragment verbatim instead of running the pattern."),
           p("The same predicate powers tab bulk-close, where `close tabs containing X` and `close tabs NOT containing X` negate the identical predicate — built separately, casing or a flag could drift and the two would stop being inverses of each other.")
         ]},
         { h: "Configuration", blocks: [
@@ -968,7 +969,7 @@
             "**An empty pattern.** \"Empty pattern — nothing is matched.\" No silent match-everything.",
             "**A syntax error.** The engine's own message, verbatim. Studio does not paraphrase it.",
             "**Over the pattern or sample cap.** A message naming the exact limit that was exceeded.",
-            "**A nested unbounded quantifier.** Refused before running, quoting the fragment, and explaining that bounding the outer repeat does not help.",
+            "**A catastrophic repeated group.** Refused before running, quoting the fragment, naming whether the body is nullable, the branches overlap, or an anchor is missing — and never suggesting that bounding the outer repeat would help, because it would not.",
             "**The time budget expires.** Evaluation stops and reports possible catastrophic backtracking rather than pretending the result set is complete.",
             "**More than " + FACTS.matchCap + " matches.** `truncated` is set and the UI says the list is cut short."
           ])
@@ -979,7 +980,7 @@
           p("`g` and `y` are stripped from bulk-close predicates, because a stateful `lastIndex` makes the same predicate answer differently on its second call — which would break the guarantee that the two bulk-close directions are exact inverses.")
         ]},
         { h: "How to verify it", blocks: [
-          code("node tools/test-frontend.mjs\n# → app/codex-core.js  8 passed"),
+          code("node tools/test-frontend.mjs\n# → focused tests pin all three refusal shapes,\n#   measured against MEASURED_CATASTROPHIC"),
           p("In this site's own search bar: enable Regex, type `(a+)+b`, and read the refusal. The same shape is refused in the app, by the same rule.")
         ]}
       ],
@@ -1165,7 +1166,7 @@
           p("Three modes: `en`, `yue`, and `bi`. Bilingual joins the two with a middle-dot separator, and collapses to one when both languages resolved to the same string — repeating `Codex Studio · Codex Studio` helps nobody."),
           p("A missing key returns the key itself rather than an empty string, so a gap is visible instead of silent. An unknown placeholder is left visible in the output for the same reason: a fact that cannot be filled is not a fact that may be hidden."),
           p("The app enumerates 12 message categories in its disclosure — labels, hints, progress, success, warnings, errors, destructive confirmations, security, history labels, changelog entries, narration and the dim sum surprise — so the user is told what the setting affects before opting in. No category is exempt."),
-          p("An optional speech narrator is off by default. It speaks `en-US` or `zh-HK` through a serialized queue with a 6000 ms cooldown, and a superseded queued line is replaced rather than stacked, so utterances never overlap.")
+          p("An optional speech narrator is off by default. It speaks English, Cantonese or both — both means English first, then `zh-HK`, strictly serialised through one queue with a 6000 ms cooldown, and a superseded queued line in the same category is replaced rather than stacked. A failed utterance releases the queue rather than wedging it.")
         ]},
         { h: "Configuration", blocks: [
           kv([
@@ -1182,7 +1183,8 @@
             "**A missing key.** The key string is returned. Visible, greppable, fixable.",
             "**A level outside 1–5.** Clamped to the range and rounded, so a corrupted preference cannot index off the end of the array.",
             "**An unknown placeholder.** Left in the output as `{name}` rather than dropped.",
-            "**No `speechSynthesis`.** The narrator silently does nothing rather than throwing; it is an enhancement, not a dependency."
+            "**No `speechSynthesis`.** The narrator silently does nothing rather than throwing; it is an enhancement, not a dependency.",
+            "**A voice that fails mid-utterance.** Its error handler releases the speaking flag and drains the next queue entry, so one bad voice cannot silence the rest of the session."
           ])
         ]},
         { h: "Security considerations", blocks: [
