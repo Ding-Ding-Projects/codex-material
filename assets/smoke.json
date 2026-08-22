@@ -1,5 +1,5 @@
 {
-  "startedAt": "2026-08-22T07:15:11.159Z",
+  "startedAt": "2026-08-22T07:32:20.827Z",
   "cli": {
     "resolvedFrom": "installed on this machine",
     "bundled": false,
@@ -12,25 +12,25 @@
     {
       "name": "codex_version",
       "status": "ok",
-      "ms": 642,
+      "ms": 475,
       "shape": "object"
     },
     {
       "name": "codex_state",
       "status": "ok",
-      "ms": 2668,
+      "ms": 1511,
       "shape": "object"
     },
     {
       "name": "codex_read_config",
       "status": "ok",
-      "ms": 2,
+      "ms": 1,
       "shape": "object"
     },
     {
       "name": "codex_read_config_text",
       "status": "ok",
-      "ms": 2,
+      "ms": 1,
       "shape": "object"
     },
     {
@@ -42,7 +42,7 @@
     {
       "name": "codex_set_config",
       "status": "ok",
-      "ms": 14,
+      "ms": 10,
       "shape": "object"
     },
     {
@@ -54,7 +54,7 @@
     {
       "name": "codex_run",
       "status": "ok",
-      "ms": 441,
+      "ms": 490,
       "shape": "object"
     },
     {
@@ -66,91 +66,91 @@
     {
       "name": "codex_running",
       "status": "ok",
-      "ms": 1,
+      "ms": 2,
       "shape": "object"
     },
     {
       "name": "codex_capture",
       "status": "ok",
-      "ms": 235,
+      "ms": 275,
       "shape": "object"
     },
     {
       "name": "codex_doctor",
       "status": "ok",
-      "ms": 2698,
+      "ms": 1856,
       "shape": "object"
     },
     {
       "name": "codex_mcp_list",
       "status": "ok",
-      "ms": 173,
+      "ms": 151,
       "shape": "array(3)"
     },
     {
       "name": "codex_mcp_toggle",
       "status": "ok",
-      "ms": 185,
+      "ms": 147,
       "shape": "array(3)"
     },
     {
       "name": "codex_mcp_add",
       "status": "ok",
-      "ms": 364,
+      "ms": 313,
       "shape": "array(4)"
     },
     {
       "name": "codex_mcp_remove",
       "status": "ok",
-      "ms": 320,
+      "ms": 295,
       "shape": "array(3)"
     },
     {
       "name": "codex_plugin_list",
       "status": "ok",
-      "ms": 187,
+      "ms": 147,
       "shape": "array(0)"
     },
     {
       "name": "codex_plugin_catalog",
       "status": "ok",
-      "ms": 154,
+      "ms": 145,
       "shape": "array(0)"
     },
     {
       "name": "codex_plugin_install",
       "status": "refused",
-      "ms": 174,
+      "ms": 152,
       "error": "Error invoking remote method 'codex_plugin_install': Error: Error: plugin requires --marketplace unless passed as <plugin>@<marketplace>"
     },
     {
       "name": "codex_plugin_uninstall",
       "status": "refused",
-      "ms": 163,
+      "ms": 147,
       "error": "Error invoking remote method 'codex_plugin_uninstall': Error: Error: plugin requires --marketplace unless passed as <plugin>@<marketplace>"
     },
     {
       "name": "codex_marketplace_list",
       "status": "ok",
-      "ms": 167,
+      "ms": 150,
       "shape": "array(0)"
     },
     {
       "name": "codex_marketplace_add",
       "status": "refused",
-      "ms": 153,
+      "ms": 148,
       "error": "Error invoking remote method 'codex_marketplace_add': Error: error: unexpected argument 'https://example.invalid/smoke' found\n\nUsage: codex plugin marketplace add [OPTIONS] <SOURCE>\n\nFor more informat"
     },
     {
       "name": "codex_marketplace_remove",
       "status": "refused",
-      "ms": 143,
+      "ms": 141,
       "error": "Error invoking remote method 'codex_marketplace_remove': Error: Error: marketplace `__smoke_probe_absent` is not configured or installed"
     },
     {
       "name": "codex_skill_list",
       "status": "ok",
-      "ms": 136,
+      "ms": 85,
       "shape": "array(410)"
     },
     {
@@ -173,25 +173,25 @@
     {
       "name": "codex_features",
       "status": "ok",
-      "ms": 162,
+      "ms": 146,
       "shape": "array(118)"
     },
     {
       "name": "codex_set_feature",
       "status": "ok",
-      "ms": 366,
+      "ms": 280,
       "shape": "array(118)"
     },
     {
       "name": "codex_usage",
       "status": "ok",
-      "ms": 4,
+      "ms": 3,
       "shape": "object"
     },
     {
       "name": "codex_cloud_tasks",
       "status": "ok",
-      "ms": 158,
+      "ms": 153,
       "shape": "object"
     },
     {
@@ -203,7 +203,7 @@
     {
       "name": "codex_session_action",
       "status": "refused",
-      "ms": 902,
+      "ms": 851,
       "error": "Error invoking remote method 'codex_session_action': Error: `codex archive 0f3c1a92-7b41-4d6e-9c02-51ab8e7d3f10` failed: Error: failed to archive session"
     },
     {
@@ -214,7 +214,7 @@
     {
       "name": "codex_login_status",
       "status": "ok",
-      "ms": 156,
+      "ms": 173,
       "shape": "object"
     },
     {
@@ -225,13 +225,13 @@
     {
       "name": "codex_wsl_list",
       "status": "ok",
-      "ms": 61,
+      "ms": 76,
       "shape": "object"
     },
     {
       "name": "codex_wsl_spawn",
       "status": "refused",
-      "ms": 83,
+      "ms": 71,
       "error": "Error invoking remote method 'codex_wsl_spawn': Error: `Ubuntu` is not an installed WSL distribution"
     },
     {
@@ -243,55 +243,55 @@
     {
       "name": "codex_wsl_kill",
       "status": "ok",
-      "ms": 60,
+      "ms": 63,
       "shape": "object"
     },
     {
       "name": "codex_wsl_set",
       "status": "ok",
-      "ms": 100,
+      "ms": 95,
       "shape": "object"
     },
     {
       "name": "codex_wsl_exec",
       "status": "ok",
-      "ms": 394,
+      "ms": 440,
       "shape": "object"
     },
     {
       "name": "codex_history_commit",
       "status": "ok",
-      "ms": 281,
+      "ms": 396,
       "shape": "object"
     },
     {
       "name": "codex_history_log",
       "status": "ok",
-      "ms": 57,
+      "ms": 69,
       "shape": "object"
     },
     {
       "name": "codex_history_show",
       "status": "ok",
-      "ms": 63,
+      "ms": 64,
       "shape": "object"
     },
     {
       "name": "codex_history_diff",
       "status": "ok",
-      "ms": 77,
+      "ms": 68,
       "shape": "object"
     },
     {
       "name": "codex_history_prune",
       "status": "ok",
-      "ms": 70,
+      "ms": 59,
       "shape": "object"
     },
     {
       "name": "codex_editors",
       "status": "ok",
-      "ms": 1344,
+      "ms": 1357,
       "shape": "object"
     },
     {
@@ -313,7 +313,7 @@
     {
       "name": "codex_read_text",
       "status": "ok",
-      "ms": 1,
+      "ms": 2,
       "shape": "object"
     },
     {

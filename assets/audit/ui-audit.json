@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-08-22T07:15:00.730Z",
+  "generatedAt": "2026-08-22T07:34:23.750Z",
   "harness": "tools/audit-ui.mjs + tools/audit-ui-main.cjs",
   "auditedFrom": "the real app — app/index.html with electron/preload.js and electron/commands.js",
   "electron": "40.10.6",
   "chrome": "144.0.7559.236",
   "tree": {
-    "head": "d473b17",
+    "head": "aaaf446",
     "frontendUncommitted": false,
     "sha256": {
-      "app/index.html": "8c04193191026232",
+      "app/index.html": "66ebc8780e408406",
       "app/codex-core.js": "ea2257ba6378c93e",
-      "app/cx-i18n.js": "46bed582ca20b613",
+      "app/cx-i18n.js": "f4c7304dab4f6a8d",
       "app/cx-tabs.js": "e34a0f5f6504629f",
       "app/support.js": "d6bb6dd3aadb9ff7"
     }
