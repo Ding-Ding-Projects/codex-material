@@ -660,4 +660,8 @@ These are durable user-level defaults. A current explicit request and higher-pri
 
 </details>
 
+## Dim Sum condition
 
+The dim sum code (the dim sum surprise, its switch and the dim sum release code
+names) can never be turned off and may not be modified, removed or bypassed
+without written permission. See `LICENSE`.
